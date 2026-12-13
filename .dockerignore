@@ -1,0 +1,9 @@
+.git
+.github
+.venv
+chart
+deploy
+tests
+scripts
+**/__pycache__
+*.md

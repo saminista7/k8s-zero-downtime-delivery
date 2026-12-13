@@ -1,0 +1,53 @@
+# Lab database for the kind cluster only. In a real environment this is a managed Postgres
+# and the chart is simply pointed at its secret.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: orders-db
+stringData:
+  DATABASE_URL: postgresql://orders:orders-lab-password@postgres:5432/orders
+  POSTGRES_PASSWORD: orders-lab-password
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  selector: { app: postgres }
+  ports:
+    - port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels: { app: postgres }
+  template:
+    metadata:
+      labels: { app: postgres }
+    spec:
+      # Kept on the control plane so the node drain test only moves API pods.
+      nodeSelector:
+        node-role.kubernetes.io/control-plane: ""
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - { name: POSTGRES_USER, value: orders }
+            - { name: POSTGRES_DB, value: orders }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: orders-db, key: POSTGRES_PASSWORD }
+          readinessProbe:
+            exec: { command: ["pg_isready", "-U", "orders"] }
+            periodSeconds: 2

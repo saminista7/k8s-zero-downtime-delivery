@@ -1,0 +1,7 @@
+# Example production overrides. Not deployed anywhere by this repo.
+replicaCount: 3
+autoscaling:
+  enabled: true
+resources:
+  requests: { cpu: 200m, memory: 192Mi }
+  limits: { memory: 384Mi }

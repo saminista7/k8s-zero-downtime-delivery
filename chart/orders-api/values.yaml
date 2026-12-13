@@ -1,0 +1,46 @@
+image:
+  repository: ghcr.io/saminista7/orders-api
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# Shown by /version. The pipeline changes this to tell releases apart.
+appVersion: v1
+
+# Starts the app with a readiness probe that never passes. Only used to test automatic rollback.
+failReady: false
+
+replicaCount: 3
+
+service:
+  type: ClusterIP
+  port: 80
+  nodePort: null
+
+# Name of an existing Secret with a DATABASE_URL key. The database is not part of this chart.
+databaseSecret: orders-db
+
+migrations:
+  enabled: true
+
+resources:
+  requests: { cpu: 50m, memory: 96Mi }
+  limits: { memory: 192Mi }
+
+# Seconds the pod keeps serving after it is told to stop, so that the endpoint removal
+# reaches every node before the process exits. See README, "Why the preStop sleep".
+preStopSleepSeconds: 10
+terminationGracePeriodSeconds: 40
+
+autoscaling:
+  enabled: false
+  minReplicas: 3
+  maxReplicas: 8
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 2
+
+networkPolicy:
+  enabled: true
+  databasePort: 5432

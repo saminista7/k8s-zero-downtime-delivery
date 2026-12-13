@@ -1,0 +1,8 @@
+# Overrides for the local/CI kind cluster.
+image:
+  repository: orders-api
+  tag: ci
+  pullPolicy: Never
+service:
+  type: NodePort
+  nodePort: 30080
