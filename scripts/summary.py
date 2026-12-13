@@ -6,7 +6,8 @@ import json
 print("| Scenario | Requests | Failed | Versions served | Pods | p50 / p95 / p99 (ms) | Result |")
 print("|---|---|---|---|---|---|---|")
 for path in sorted(glob.glob("load-*.json")):
-    r = json.load(open(path))
+    with open(path) as f:
+        r = json.load(f)
     lat = r["latency_ms"]
     lat_s = f'{lat["p50"]} / {lat["p95"]} / {lat["p99"]}' if lat else "n/a"
     versions = ", ".join(f"{v} ({n})" for v, n in r["versions"].items())
