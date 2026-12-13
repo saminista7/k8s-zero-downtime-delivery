@@ -10,11 +10,17 @@ from pydantic import BaseModel, Field
 
 from .store import make_store
 
-APP_VERSION = os.environ.get("APP_VERSION", "dev")
-POD_NAME = os.environ.get("HOSTNAME", "local")
-# FAIL_READY simulates a release that starts but can never serve traffic.
-# The pipeline uses it to prove that a bad release is rolled back automatically.
-FAIL_READY = os.environ.get("FAIL_READY", "false").lower() == "true"
+
+
+def app_version() -> str:
+    return os.environ.get("APP_VERSION", "dev")
+
+
+def fail_ready() -> bool:
+    """FAIL_READY simulates a release that starts but can never serve traffic.
+    The pipeline uses it to prove that a bad release is rolled back automatically."""
+    return os.environ.get("FAIL_READY", "false").lower() == "true"
+
 
 REQUESTS = Counter("http_requests_total", "HTTP requests", ["method", "path", "status"])
 LATENCY = Histogram("http_request_duration_seconds", "Request latency", ["path"])
@@ -27,7 +33,7 @@ async def lifespan(app: FastAPI):
     app.state.store.close()
 
 
-app = FastAPI(title="orders-api", version=APP_VERSION, lifespan=lifespan)
+app = FastAPI(title="orders-api", lifespan=lifespan)
 
 
 @app.middleware("http")
@@ -55,14 +61,14 @@ def healthz():
 @app.get("/readyz")
 def readyz(request: Request):
     """Readiness: can this pod serve a request right now?"""
-    if FAIL_READY or not request.app.state.store.ping():
+    if fail_ready() or not request.app.state.store.ping():
         raise HTTPException(503, "not ready")
     return {"status": "ready"}
 
 
 @app.get("/version")
 def version():
-    return {"version": APP_VERSION, "pod": POD_NAME}
+    return {"version": app_version(), "pod": os.environ.get("HOSTNAME", "local")}
 
 
 @app.post("/orders", status_code=201)

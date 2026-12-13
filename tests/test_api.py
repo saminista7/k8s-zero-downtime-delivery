@@ -1,16 +1,14 @@
-import importlib
-
 import pytest
 from fastapi.testclient import TestClient
+
+from app.main import app
 
 
 @pytest.fixture
 def client(monkeypatch):
-    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.delenv("DATABASE_URL", raising=False)   # use the in-memory store
     monkeypatch.setenv("APP_VERSION", "test")
-    import app.main as main
-    importlib.reload(main)
-    with TestClient(main.app) as c:
+    with TestClient(app) as c:
         yield c
 
 
@@ -47,11 +45,7 @@ def test_metrics_use_route_templates(client):
     assert 'path="/orders/123"' not in body
 
 
-def test_fail_ready_flag(monkeypatch):
-    monkeypatch.delenv("DATABASE_URL", raising=False)
+def test_fail_ready_keeps_pod_alive_but_out_of_rotation(client, monkeypatch):
     monkeypatch.setenv("FAIL_READY", "true")
-    import app.main as main
-    importlib.reload(main)
-    with TestClient(main.app) as c:
-        assert c.get("/healthz").status_code == 200   # still alive
-        assert c.get("/readyz").status_code == 503    # but never ready
+    assert client.get("/healthz").status_code == 200   # still alive, so it is not restarted
+    assert client.get("/readyz").status_code == 503    # never ready, so it gets no traffic
