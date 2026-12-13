@@ -9,7 +9,9 @@ RUN /venv/bin/pip install -r requirements.txt
 # Runtime stage: no pip cache, no build tools, non-root user.
 FROM python:3.12-slim
 ENV PATH="/venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
-RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app
+# Pull in OS security fixes released after the base image was built. The scan in CI fails without them.
+# hadolint ignore=DL3005
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \n && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app
 COPY --from=build /venv /venv
 WORKDIR /srv
 COPY app ./app
